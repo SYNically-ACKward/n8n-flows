@@ -1,11 +1,11 @@
-# Nightly Server Updates (AMP / DMZ / Ghost / Technitium / Docker Host)
+# Nightly Server Updates (DMZ / Ghost / Technitium / Docker Host)
 
 File: [`workflows/nightly-server-updates.json`](../workflows/nightly-server-updates.json)
 
 The consolidated replacement for three formerly-separate workflows (Update
 AMP Server, Update Ghost Ubuntu, and a short-lived Update DMZ Server draft).
-One schedule now fans out to patch **five** hosts in parallel — four over a
-normal synchronous SSH command, plus a fifth (the Docker host that runs n8n
+One schedule now fans out to patch **four** hosts in parallel — three over a
+normal synchronous SSH command, plus a fourth (the Docker host that runs n8n
 itself) handled specially, since that one can't safely run synchronously.
 
 If you're adapting this for a much smaller setup (one or two hosts, no
@@ -57,50 +57,29 @@ on it:
 > exited with nothing to tell you. If you run this against a host with many
 > containers, raise `TimeoutStopSec` on `docker.service` first.
 
-## The AMP branch was re-enabled 2026-09-11
+## The AMP branch was removed 2026-12-02
 
-It had shipped **disabled and disconnected** while that host was boxed for the
-house move: `Update AMP` and `Tag AMP` carried `"disabled": true`, and the
-`Schedule Trigger → Update AMP` edge was absent. Both nodes are now enabled and
-the trigger edge is reconnected.
+Until December 2026 this workflow also patched an AMP game-server host
+(`Update AMP` → `Tag AMP`). That host was retired, so both nodes, their edges
+and the SSH credential were removed; nothing else in the graph depended on them.
 
-That original combination is still worth understanding if you ever pause a host
-yourself, because **a disabled n8n node passes its input straight through to its
-output.** Disabling the two AMP nodes *alone* would still let the trigger's item
-flow into `Code in JavaScript` carrying no `stdout` and no exit code — and that
-node computes `failed = exitCode != 0`, which `undefined` satisfies. You'd get a
-spurious failure notification every run. Detaching the trigger edge as well is
-what actually stops the branch executing.
+One lesson from that branch's history is still worth keeping if you ever pause
+a host instead of deleting it: **a disabled n8n node passes its input straight
+through to its output.** Disabling a host's `Update`/`Tag` nodes alone still lets
+the trigger's item flow into `Code in JavaScript` carrying no `stdout` and no exit
+code — and that node computes `failed = exitCode != 0`, which `undefined`
+satisfies, so you get a spurious failure notification every run. Detach the
+trigger edge as well to actually stop the branch executing.
 
-**Two things had to be fixed before it could be switched back on**, and both are
-easy to reintroduce:
-
-1. **`sudo env DEBIAN_FRONTEND=...` did not work on that host.** It had only a
-   narrow grant — `sysadmin ALL = NOPASSWD: /usr/bin/apt` — and `env` is not
-   `/usr/bin/apt`, so sudo would have prompted for a password and the node would
-   have hung indefinitely rather than failing. (The n8n SSH node does not error on
-   a non-zero exit, so a hang here is silent.) Resolved by giving the host the same
-   `NOPASSWD:ALL` drop-in the other hosts use.
-
-2. **`docker container prune -f` and `docker network prune -f` were removed.**
-   AMP runs each game instance as a Docker container (`cubecoders/ampbase:debian`,
-   named `AMP_<instance>`), so a *stopped* game server is an ordinary state — and
-   the nightly prune would have destroyed its container. The node now prunes images
-   and builder cache only, matching the Docker-host branch.
-
-Note this host also runs Ubuntu's own `unattended-upgrades`, so the two overlap.
-That is harmless — apt serialises on its own lock — but it means this branch is
-not the only thing patching the box.
 ## Nodes
 
 | Node | Type | What it does |
 |---|---|---|
 | Schedule Trigger | `scheduleTrigger` | Fans out to the synchronous update nodes plus the Docker host kickoff. |
-| Update AMP | `ssh` | `apt update/upgrade` + `docker image/builder prune -f`, password auth. **Re-enabled 2026-09-11**; container/network prune deliberately removed — see above. |
 | Update DMZ | `ssh` | Same command, on the DMZ host, key auth. |
 | Update Ghost | `ssh` | `apt update/upgrade` only (no Docker on this host), key auth. |
 | Update Technitium Host | `ssh` | `apt update/upgrade` only, on the host running DNS. Key auth. |
-| Tag AMP / Tag DMZ / Tag Ghost / Tag Technitium | `code` | Each stamps `hostLabel` (for the notification) and `hasDocker` (whether the checklist below should expect a Docker-cleanup stage). |
+| Tag DMZ / Tag Ghost / Tag Technitium | `code` | Each stamps `hostLabel` (for the notification) and `hasDocker` (whether the checklist below should expect a Docker-cleanup stage). |
 | Kickoff Docker Host Update | `ssh` | Fires the background update job on the Docker host and returns immediately — see above. |
 | Check Trigger (2:20am) | `scheduleTrigger` | 20 minutes after the main run. |
 | Check Docker Host Update | `ssh` | Reads back `~/host-update.log` from the Docker host. |
@@ -110,12 +89,11 @@ not the only thing patching the box.
 | Notify Success / Notify Failure | `telegram` | Reports `hostLabel` plus the checklist (and error detail, on failure). |
 
 Every host gets its own notification — the report node runs per item, so a
-five-host run produces five messages rather than one digest.
+four-host run produces four messages rather than one digest.
 
 ## Adapting
 
-1. **Recreate the SSH credentials** — five are expected:
-   - `SSH Password - AMP Server` on **Update AMP**
+1. **Recreate the SSH credentials** — four are expected:
    - `SSH Private Key - DMZ Docker Host` on **Update DMZ**
    - `SSH Private Key - Ghost Server` on **Update Ghost**
    - `SSH Private Key - Technitium Host` on **Update Technitium Host**

@@ -1,5 +1,5 @@
 {
-  "name": "Nightly Server Updates (AMP / DMZ / Ghost / Technitium / Docker Host)",
+  "name": "Nightly Server Updates (DMZ / Ghost / Technitium / Docker Host)",
   "nodes": [
     {
       "id": "c1f1cc89-d03e-4b3f-8ad3-2e70d4b7c283",
@@ -18,26 +18,6 @@
               "expression": "0 0 2 * * 0,2,4"
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "6ebcb2ed-3e8f-465d-a084-94ad0dc9c3f4",
-      "name": "Update AMP",
-      "type": "n8n-nodes-base.ssh",
-      "typeVersion": 1,
-      "alwaysOutputData": true,
-      "position": [
-        400,
-        -160
-      ],
-      "parameters": {
-        "command": "sudo apt update 2>&1 && echo \"---UPDATE DONE---\" && sudo env DEBIAN_FRONTEND=noninteractive apt full-upgrade -y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef 2>&1 && docker image prune -f 2>&1 && docker builder prune -f 2>&1"
-      },
-      "credentials": {
-        "sshPassword": {
-          "id": "REPLACE_ME",
-          "name": "SSH Password - AMP Server"
         }
       }
     },
@@ -81,20 +61,6 @@
           "id": "REPLACE_ME",
           "name": "SSH Private Key - Ghost Server"
         }
-      }
-    },
-    {
-      "id": "27d39c82-e355-401d-b616-e9f69709100b",
-      "name": "Tag AMP",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        640,
-        -160
-      ],
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "return {\n  json: {\n    ...$json,\n    hostLabel: 'AMP Server',\n    hasDocker: true,\n  },\n};"
       }
     },
     {
@@ -352,22 +318,6 @@
             "node": "Update Technitium Host",
             "type": "main",
             "index": 0
-          },
-          {
-            "node": "Update AMP",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update AMP": {
-      "main": [
-        [
-          {
-            "node": "Tag AMP",
-            "type": "main",
-            "index": 0
           }
         ]
       ]
@@ -388,17 +338,6 @@
         [
           {
             "node": "Tag Ghost",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tag AMP": {
-      "main": [
-        [
-          {
-            "node": "Code in JavaScript",
             "type": "main",
             "index": 0
           }

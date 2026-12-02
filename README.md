@@ -18,7 +18,7 @@ below, and the per-workflow doc for details specific to that flow.
 |---|---|---|
 | [Error Handler](docs/error-handler.md) | Error Trigger | Central error handler — sends a Telegram message when any workflow that references it fails. Import this one first. |
 | [Update Ghost Blog](docs/update-ghost-blog.md) | Schedule (weekly) | SSHes into the host running Ghost and runs `ghost update`. |
-| [Nightly Server Updates](docs/nightly-server-updates.md) | Schedule (Sun/Tue/Thu, ×2) | OS-level `apt`/Docker-cleanup patching across five hosts in one workflow — including a fire-and-forget pattern for safely patching the Docker host that n8n itself runs on. One branch ships **disabled**, as a worked example of pausing a host without deleting it. |
+| [Nightly Server Updates](docs/nightly-server-updates.md) | Schedule (Sun/Tue/Thu, ×2) | OS-level `apt`/Docker-cleanup patching across four hosts in one workflow — including a fire-and-forget pattern for safely patching the Docker host that n8n itself runs on. |
 | [DIUN Update Notifier](docs/diun-update-notifier.md) | Webhook | Receives [Diun](https://crazymax.dev/diun/) container-image-update notifications and forwards them to Telegram with a link to trigger an update. |
 | [Watchtower Update Notifier](docs/watchtower-update-notifier.md) | Webhook | Forwards [Watchtower](https://github.com/nicholas-fedor/watchtower) auto-update reports to Telegram. When a container failed for a transient registry reason (rate limit, TLS timeout), it waits 15 min, SSHes in and reruns Watchtower for just those containers. |
 | [Container Update Form](docs/container-update-form.md) | Form | A web form to multi-select Docker Compose services across two hosts and have n8n SSH in, `docker compose pull && up -d` each, and report per-service results. |
@@ -35,7 +35,8 @@ and running.
 and Update AMP Server — plus a short-lived Update DMZ Server draft have since
 been consolidated into the single Nightly Server Updates workflow above. If
 you pulled an earlier version of this repo, replace those two JSON files with
-the new one.
+the new one. The AMP host was later retired, and its branch was removed from
+Nightly Server Updates on 2026-12-02.
 
 ## Prerequisites
 
